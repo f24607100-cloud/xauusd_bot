@@ -11,6 +11,7 @@ import { usePortfolio } from '../hooks/usePortfolio';
  */
 export default function Dashboard() {
   const [livePrice, setLivePrice] = useState(0);
+  const [systemStatus, setSystemStatus] = useState({ status: 'active', reason: 'System Nominal' });
   const { signals, loading: signalsLoading, error: signalsError, connected } = useSignals();
   const { stats, loading: statsLoading, error: statsError } = useAnalytics();
   const { portfolio, trades: activeTrades, loading: portfolioLoading } = usePortfolio();
@@ -23,9 +24,24 @@ export default function Dashboard() {
         .then(data => setLivePrice(data.price))
         .catch(err => console.error("Price fetch error:", err));
     };
+    
+    const fetchStatus = () => {
+      fetch('http://localhost:8000/api/v1/market/status')
+        .then(res => res.json())
+        .then(data => setSystemStatus(data))
+        .catch(err => console.error("Status fetch error:", err));
+    };
+
     fetchPrice();
-    const interval = setInterval(fetchPrice, 30000);
-    return () => clearInterval(interval);
+    fetchStatus();
+    
+    const priceInterval = setInterval(fetchPrice, 30000);
+    const statusInterval = setInterval(fetchStatus, 60000); // Check kill-switch every minute
+    
+    return () => {
+      clearInterval(priceInterval);
+      clearInterval(statusInterval);
+    };
   }, []);
 
   // Combined stats (Global from API + Local details)
@@ -38,6 +54,28 @@ export default function Dashboard() {
 
   return (
     <div>
+      {/* System Status Banner */}
+      <div style={{
+        padding: '12px 16px',
+        marginBottom: '24px',
+        borderRadius: 'var(--radius-md)',
+        background: systemStatus.status === 'paused' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+        border: `1px solid ${systemStatus.status === 'paused' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ fontSize: '1.2rem' }}>{systemStatus.status === 'paused' ? '🔴' : '🟢'}</span>
+          <span style={{ fontWeight: '600', color: systemStatus.status === 'paused' ? 'var(--red-400)' : 'var(--green-400)' }}>
+            System {systemStatus.status === 'paused' ? 'Paused' : 'Active'}
+          </span>
+        </div>
+        <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+          {systemStatus.reason}
+        </div>
+      </div>
+
       {/* Stats Row */}
       <div className="stats-row">
         <div className="stat-card">

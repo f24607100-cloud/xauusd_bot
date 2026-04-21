@@ -55,3 +55,13 @@ async def get_price(symbol: str = "XAU/USD"):
         _price_cache["expiry"] = now + timedelta(seconds=30)
     
     return {"price": price}
+
+@router.get("/market/status")
+async def get_system_status():
+    """Check if the Kill-Switch is active."""
+    from ingest.macro_events import check_kill_switch
+    is_killed, kill_reason = await check_kill_switch(buffer_minutes=15)
+    return {
+        "status": "paused" if is_killed else "active",
+        "reason": kill_reason if is_killed else "System Nominal"
+    }

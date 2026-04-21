@@ -41,7 +41,10 @@ class RiskManager(BaseAgent):
             state["risk_output"] = result
 
             # Force abort if R:R is below minimum threshold
-            rr = result.get("rr_ratio", 0.0)
+            rr = result.get("rr_ratio")
+            if rr is None:
+                rr = 0.0
+                
             if rr < settings.MIN_RR_RATIO:
                 result["verdict"] = "abort"
                 result["debate_note"] = (

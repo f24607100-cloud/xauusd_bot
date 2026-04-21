@@ -43,3 +43,16 @@ async def get_active_trades(db: AsyncSession = Depends(get_db)):
         select(Trade).where(Trade.status == TradeStatus.open)
     )
     return result.scalars().all()
+
+from logic.execution import open_paper_trade
+from uuid import UUID
+from fastapi import HTTPException
+
+@router.post("/portfolio/trade/{signal_id}/enter")
+async def enter_trade_manually(signal_id: UUID):
+    """Manually enter a paper trade from the dashboard."""
+    success = await open_paper_trade(signal_id)
+    if not success:
+        raise HTTPException(status_code=400, detail="Trade already active or signal invalid.")
+    return {"status": "success", "message": "Trade executed"}
+

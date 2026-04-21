@@ -13,7 +13,7 @@ from langgraph.graph import StateGraph, END
 from graph.state import AgentState
 from graph.conditions import should_abort
 from agents.macro_agent import MacroAgent
-from agents.smc_technician import SMCTechnician
+from agents.smc_technician import LiquidityTechnician
 from agents.risk_manager import RiskManager
 from agents.signal_publisher import SignalPublisher
 from db.session import AsyncSessionLocal
@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 # Instantiate agents
 _macro = MacroAgent()
-_smc = SMCTechnician()
+_smc = LiquidityTechnician()
 _risk = RiskManager()
 _publisher = SignalPublisher()
 
@@ -79,11 +79,6 @@ async def _save_and_dispatch(state: AgentState) -> AgentState:
             signal = await crud.create_signal(db, record)
             await db.commit()
             logger.info("Signal saved to DB: id=%s", signal.id)
-            
-            # --- PAPER TRADING INTEGRATION ---
-            if signal.direction != "no_trade":
-                await open_paper_trade(record, signal.id)
-            # ---------------------------------
     except Exception as e:
         logger.error("Failed to save signal to DB: %s", e)
 
@@ -157,10 +152,22 @@ async def _abort_handler(state: AgentState) -> AgentState:
 
 
 # === Build LangGraph ===
+async def _pre_flight_node(state: AgentState) -> AgentState:
+    """Check for hard blocks like the Economic Kill-Switch before running LLMs."""
+    if state.get("kill_switch_active"):
+        state["abort_reason"] = state.get("kill_switch_reason", "News Kill-Switch Active")
+    return state
+
+def should_abort_pre_flight(state: AgentState) -> str:
+    if state.get("kill_switch_active"):
+        return "abort"
+    return "continue"
+
 def _build_graph() -> StateGraph:
     graph = StateGraph(AgentState)
 
     # Add nodes
+    graph.add_node("pre_flight", _pre_flight_node)
     graph.add_node("macro", _macro_node)
     graph.add_node("smc", _smc_node)
     graph.add_node("risk", _risk_node)
@@ -169,7 +176,17 @@ def _build_graph() -> StateGraph:
     graph.add_node("abort", _abort_handler)
 
     # Add edges
-    graph.set_entry_point("macro")
+    graph.set_entry_point("pre_flight")
+    
+    graph.add_conditional_edges(
+        "pre_flight",
+        should_abort_pre_flight,
+        {
+            "abort": "abort",
+            "continue": "macro",
+        }
+    )
+    
     graph.add_edge("macro", "smc")
     graph.add_edge("smc", "risk")
 

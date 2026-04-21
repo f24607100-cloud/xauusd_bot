@@ -31,6 +31,7 @@ class MacroAgent(BaseAgent):
             "dxy_change_pct": state.get("dxy_change_pct", 0.0),
             "finnhub_news": state.get("recent_news", []),
             "xag_usd_price": state.get("xag_usd_price", 0.0),
+            "htf_data": state.get("htf_data", {}), # H1 and H4 candles
         }
 
         try:

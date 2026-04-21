@@ -30,6 +30,28 @@ export default function SignalCard({ signal, onClick }) {
 
   const directionEmoji = direction === 'long' ? '🟢' : direction === 'short' ? '🔴' : '⚪';
 
+  const [executing, setExecuting] = useState(false);
+  const [executed, setExecuted] = useState(false);
+
+  const handleExecute = async () => {
+    if (signal.direction === 'no_trade') return;
+    setExecuting(true);
+    try {
+      const res = await fetch(`http://localhost:8000/api/v1/portfolio/trade/${signal.id}/enter`, {
+        method: 'POST'
+      });
+      if (res.ok) {
+        setExecuted(true);
+      } else {
+        alert("Failed to execute trade or already active.");
+      }
+    } catch (err) {
+      alert("Error executing trade.");
+    } finally {
+      setExecuting(false);
+    }
+  };
+
   return (
     <div className={`signal-card signal-card--${direction}`}>
       {/* Header */}
@@ -41,6 +63,20 @@ export default function SignalCard({ signal, onClick }) {
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', fontWeight: 600 }}>
             XAU/USD
           </span>
+          {signal.debate_log?.smc?.liquidity_sweep_confirmed && (
+            <span style={{ 
+               fontSize: '0.65rem', 
+               background: 'rgba(52, 211, 153, 0.15)', 
+               color: 'var(--green-400)',
+               padding: '2px 6px',
+               borderRadius: '4px',
+               border: '1px solid rgba(52, 211, 153, 0.3)',
+               textTransform: 'uppercase',
+               letterSpacing: '0.05em'
+            }}>
+               💧 Sweep Confirmed
+            </span>
+          )}
         </div>
         <div className="signal-card__meta">
           <span>{formatTime(signal.created_at)}</span>
@@ -81,28 +117,53 @@ export default function SignalCard({ signal, onClick }) {
           <span className="signal-card__field-value">{(signal.rr_ratio || 0).toFixed(1)}</span>
         </div>
         <div className="signal-card__field">
-          <span className="signal-card__field-label">🌍 Macro Bias</span>
-          <span className="signal-card__field-value" style={{ fontSize: '0.95rem' }}>
+          <span className="signal-card__field-label">🌍 HTF Trend</span>
+          <span className="signal-card__field-value" style={{ fontSize: '0.95rem', textTransform: 'capitalize' }}>
             {signal.macro_bias || '—'}
           </span>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="signal-card__footer">
-        <span className={`signal-card__outcome signal-card__outcome--${signal.outcome || 'pending'}`}>
-          {signal.outcome || 'pending'}
-        </span>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button className="signal-card__expand-btn" onClick={() => setExpanded(!expanded)}>
-            {expanded ? '▲ Collapse' : '▼ Debate Trace'}
-          </button>
-          {onClick && (
-            <button className="signal-card__expand-btn" onClick={() => onClick(signal.id)}>
-              → Details
+      <div className="signal-card__footer" style={{ flexDirection: 'column', gap: '12px', alignItems: 'stretch' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span className={`signal-card__outcome signal-card__outcome--${signal.outcome || 'pending'}`}>
+            {signal.outcome || 'pending'}
+          </span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button className="signal-card__expand-btn" onClick={() => setExpanded(!expanded)}>
+              {expanded ? '▲ Collapse' : '▼ Debate Trace'}
             </button>
-          )}
+            {onClick && (
+              <button className="signal-card__expand-btn" onClick={() => onClick(signal.id)}>
+                → Details
+              </button>
+            )}
+          </div>
         </div>
+        
+        {direction !== 'no_trade' && signal.outcome === 'pending' && (
+          <button 
+            onClick={handleExecute}
+            disabled={executing || executed}
+            style={{
+              padding: '10px',
+              borderRadius: '8px',
+              border: 'none',
+              background: executed ? 'var(--bg-secondary)' : 'var(--accent)',
+              color: executed ? 'var(--text-muted)' : 'var(--bg-card)',
+              fontWeight: 600,
+              cursor: (executing || executed) ? 'not-allowed' : 'pointer',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: '8px',
+              transition: 'all 0.2s'
+            }}
+          >
+            {executing ? 'Executing...' : executed ? '✅ Trade Entered' : '⚡ Enter Trade'}
+          </button>
+        )}
       </div>
 
       {/* Expandable debate trace */}
