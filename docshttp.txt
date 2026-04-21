@@ -1,0 +1,1 @@
+http://localhost:8000/docs#/market/get_candles_api_v1_market_candles_get

@@ -1,0 +1,14 @@
+t=2026-04-21T20:54:03+0500 lvl=info msg="no configuration paths supplied"
+t=2026-04-21T20:54:03+0500 lvl=info msg="using configuration at default config path" path="/Users/macbookpro/Library/Application Support/ngrok/ngrok.yml"
+t=2026-04-21T20:54:03+0500 lvl=info msg="open config file" path="/Users/macbookpro/Library/Application Support/ngrok/ngrok.yml" err=nil
+t=2026-04-21T20:54:03+0500 lvl=info msg="FIPS 140 mode" enabled=false
+t=2026-04-21T20:54:03+0500 lvl=info msg="starting web service" obj=web addr=127.0.0.1:4040 allow_hosts=[]
+t=2026-04-21T20:54:05+0500 lvl=info msg="client session established" obj=tunnels.session
+t=2026-04-21T20:54:05+0500 lvl=info msg="tunnel session started" obj=tunnels.session
+t=2026-04-21T20:54:06+0500 lvl=info msg="started tunnel" obj=tunnels name=command_line addr=http://localhost:8000 url=https://cartridge-crinkle-chevron.ngrok-free.dev
+t=2026-04-21T20:54:54+0500 lvl=info msg="join connections" obj=join id=cba955ad992b l=[::1]:8000 r=[2407:aa80:314:f2e6:3429:da4e:af11:ff1e]:53223
+t=2026-04-21T21:09:39+0500 lvl=info msg="join connections" obj=join id=0cdc0b47fc74 l=[::1]:8000 r=[2407:aa80:314:f2e6:3429:da4e:af11:ff1e]:53701
+t=2026-04-21T21:25:58+0500 lvl=info msg="join connections" obj=join id=5fd2b2f0c3ac l=[::1]:8000 r=[2407:aa80:314:f2e6:3429:da4e:af11:ff1e]:53974
+t=2026-04-21T21:26:30+0500 lvl=info msg="join connections" obj=join id=a121404100b6 l=[::1]:8000 r=[2407:aa80:314:f2e6:3429:da4e:af11:ff1e]:53986
+t=2026-04-21T21:29:20+0500 lvl=info msg="join connections" obj=join id=47ca7e094fc2 l=[::1]:8000 r=[2407:aa80:314:f2e6:3429:da4e:af11:ff1e]:54046
+t=2026-04-21T21:43:47+0500 lvl=info msg="join connections" obj=join id=0d02517045da l=[::1]:8000 r=[2407:aa80:314:f2e6:3429:da4e:af11:ff1e]:54555
